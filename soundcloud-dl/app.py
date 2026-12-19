@@ -16,7 +16,11 @@ from yt_dlp.utils import DownloadError
 HERE = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__, static_folder=None)
 
-ALLOWED_HOSTS = {"soundcloud.com", "www.soundcloud.com", "m.soundcloud.com", "on.soundcloud.com"}
+ALLOWED_HOSTS = {
+    "soundcloud.com", "www.soundcloud.com", "m.soundcloud.com", "on.soundcloud.com",
+    # Skladby v playlistu někdy přijdou jen jako odkaz na API.
+    "api.soundcloud.com", "api-v2.soundcloud.com",
+}
 MAX_PLAYLIST = 500
 
 
@@ -140,6 +144,12 @@ def download():
         raise
 
     path = os.path.join(tmpdir, files[0])
+
+    if request.args.get("check"):
+        # Diagnostika: ověří stažení i převod, ale soubor neposílá.
+        size = os.path.getsize(path)
+        shutil.rmtree(tmpdir, ignore_errors=True)
+        return jsonify(title=data.get("title"), bytes=size)
 
     def stream():
         # Posíláme po kouscích: streamovaná odpověď nemá na Vercelu limit 4,5 MB.
